@@ -55,6 +55,7 @@ LINKS=(
     "zsh/zprofile:.zprofile"
     "zsh/zlogin:.zlogin"
     "vim/vimrc:.vimrc"
+    "scripts/pull-all.sh:dev/pull-all.sh"
 )
 
 LOCAL_LINK_NAME=".gitconfig.local"
