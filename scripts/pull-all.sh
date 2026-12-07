@@ -28,7 +28,18 @@ COLOR_RESET="\e[0m"          # Used to reset color formatting
 print_colored() {
     local color=$1
     local message=$2
-    printf "${color}${message}${COLOR_RESET}\n"
+    # %b expands the escape sequences in the color/message without treating
+    # the message as a format string (a literal % in a path stays safe).
+    printf '%b%b%b\n' "$color" "$message" "$COLOR_RESET"
+}
+
+# Return text wrapped in a color, then switch back to the surrounding color
+# (default: reset). Meant to be embedded in a print_colored message.
+colorize() {
+    local color=$1
+    local text=$2
+    local restore_color=${3:-$COLOR_RESET}
+    printf '%s%s%s' "$color" "$text" "$restore_color"
 }
 
 # Associative array to track repository results
@@ -210,7 +221,8 @@ for repo_path in "${(@ok)repo_status[@]}"; do
     elif [[ "$result" == "skipped_worktree" ]]; then
         print_colored "${COLOR_CYAN}" "$repo_path: skipped (secondary worktree)"
     else
-        print_colored "${COLOR_RED}" "$repo_path: $result"
+        # Only the word ERROR is red; the rest of the line keeps default color
+        print_colored "${COLOR_RESET}" "$repo_path: $(colorize "$COLOR_RED" "ERROR"): ${result#ERROR: }"
     fi
 done
 
