@@ -11,6 +11,9 @@
 # Disable xtrace to prevent variable assignment output
 setopt noxtrace
 
+# Never block on credential prompts (a bad remote should fail, not hang)
+export GIT_TERMINAL_PROMPT=0
+
 # Define color codes for terminal output
 COLOR_GREEN="\e[32m"         # Used for success messages and instructions
 COLOR_RED="\e[31m"           # Used for error messages and warnings
@@ -61,13 +64,25 @@ update_repository() {
         return 0
     fi
 
-    # Fetch all remotes
-    if ! git fetch --all; then
+    # Fetch origin (required). --prune clears stale remote-tracking refs that
+    # can block new branches (e.g. origin/test vs origin/test/foo).
+    local fetch_out
+    if ! fetch_out="$(git fetch --prune origin 2>&1)"; then
         print_colored "${COLOR_RED}" "  ERROR: git fetch failed"
+        print_colored "${COLOR_RED}" "$(printf '%s\n' "$fetch_out" | sed 's/^/    /')"
         popd > /dev/null
         repo_status["$repo_path"]="ERROR: git fetch failed"
         return 0
     fi
+
+    # Fetch other remotes (best effort: a failure here is only a warning)
+    local other_remote
+    for other_remote in $(git remote | grep -vx 'origin'); do
+        if ! fetch_out="$(git fetch --prune "$other_remote" 2>&1)"; then
+            print_colored "${COLOR_YELLOW}" "  ⚠ Warning: fetch failed for remote '$other_remote' (continuing)"
+            print_colored "${COLOR_YELLOW}" "$(printf '%s\n' "$fetch_out" | sed 's/^/    /')"
+        fi
+    done
     
     # Get current branch (empty if detached HEAD)
     local current_branch
@@ -197,4 +212,9 @@ for repo_path in "${(@ok)repo_status[@]}"; do
     else
         print_colored "${COLOR_RED}" "$repo_path: $result"
     fi
+done
+
+# Exit non-zero if any repository failed
+for repo_path in "${(@k)repo_status}"; do
+    [[ "${repo_status[$repo_path]}" == "success" || "${repo_status[$repo_path]}" == "skipped_worktree" ]] || exit 1
 done
