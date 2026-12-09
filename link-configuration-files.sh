@@ -56,6 +56,7 @@ LINKS=(
     "zsh/zlogin:.zlogin"
     "vim/vimrc:.vimrc"
     "scripts/pull-all.sh:dev/pull-all.sh"
+    "claude-tools/CLAUDE.md:.claude/CLAUDE.md"
 )
 
 LOCAL_LINK_NAME=".gitconfig.local"
