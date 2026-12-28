@@ -44,7 +44,8 @@
 [init]
 	defaultBranch = main
 [format]
-	pretty = %h %G? %an  %s
+	pretty = %h %G? %<(16,trunc)%an %s
+
 [http]
 	postBuffer = 524288000
 [filter "lfs"]
